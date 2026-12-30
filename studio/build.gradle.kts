@@ -39,7 +39,7 @@ dependencies {
     implementation("org.jline:jline-reader:4.3.1")
     implementation("io.opentelemetry:opentelemetry-api:1.67.0")
     implementation("info.picocli:picocli:4.7.7")
-    implementation("ch.qos.logback:logback-classic:1.6.8")
+    implementation("ch.qos.logback:logback-classic:1.6.10")
     implementation("org.commonmark:commonmark:0.33.0")
     implementation("org.commonmark:commonmark-ext-gfm-tables:0.33.0")
     implementation("org.commonmark:commonmark-ext-gfm-strikethrough:0.33.0")

@@ -1,0 +1,213 @@
+/*
+ * Copyright (c) 2010-2026 Haifeng Li. All rights reserved.
+ *
+ * SMILE Serve is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as
+ * published by the Free Software Foundation, either version 3 of the
+ * License, or (at your option) any later version.
+ *
+ * SMILE Serve is distributed in the hope that it will be useful, but
+ * WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public
+ * License along with SMILE Serve. If not, see
+ * <https://www.gnu.org/licenses/>.
+ */
+.shap-plot-container {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  box-sizing: border-box;
+  font-family: var(--font-sans);
+}
+
+.shap-plot-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.75rem;
+  padding: 0 0.25rem;
+}
+
+.shap-plot-title {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  margin: 0;
+}
+
+.shap-plot-subtitle {
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+  margin: 0.15rem 0 0;
+}
+
+.shap-badge-base {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+.shap-badge-pred {
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.shap-legend-pos {
+  color: var(--shap-pos);
+  font-weight: 600;
+}
+
+.shap-legend-neg {
+  color: var(--shap-neg);
+  font-weight: 600;
+}
+
+.shap-svg-wrapper {
+  width: 100%;
+  overflow: hidden;
+  background: var(--bg-base);
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+}
+
+.shap-plot-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+}
+
+/* Tooltip */
+.shap-tooltip {
+  position: fixed;
+  pointer-events: none;
+  background: var(--bg-elevated);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  padding: 0.4rem 0.65rem;
+  border-radius: 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  z-index: 1000;
+  box-shadow: var(--shadow);
+  white-space: nowrap;
+}
+
+/* Waterfall & Force & Decision SVG tokens */
+.shap-wf-bar-pos {
+  fill: var(--shap-pos);
+  transition: opacity 0.15s ease;
+}
+
+.shap-wf-bar-neg {
+  fill: var(--shap-neg);
+  transition: opacity 0.15s ease;
+}
+
+.shap-wf-bar-pos:hover,
+.shap-wf-bar-neg:hover {
+  opacity: 0.85;
+  cursor: pointer;
+}
+
+.shap-wf-connector {
+  stroke: var(--shap-axis);
+  stroke-width: 1;
+  stroke-dasharray: 2, 2;
+}
+
+.shap-wf-grid {
+  stroke: var(--shap-grid);
+  stroke-width: 1;
+}
+
+.shap-wf-axis {
+  stroke: var(--shap-axis);
+  stroke-width: 1;
+}
+
+.shap-wf-base-line {
+  stroke: var(--shap-axis);
+  stroke-width: 1.5;
+  stroke-dasharray: 4, 3;
+}
+
+.shap-wf-pred-line {
+  stroke: var(--text);
+  stroke-width: 1.5;
+}
+
+.shap-wf-pred-text {
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--text);
+}
+
+.shap-wf-text-label {
+  font-size: 12px;
+  fill: var(--text);
+}
+
+.shap-wf-text-label--base {
+  fill: var(--text-muted);
+}
+
+.shap-wf-text-val {
+  font-size: 11px;
+  fill: var(--text-muted);
+}
+
+.shap-wf-text-delta {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.shap-wf-text-delta--pos {
+  fill: var(--shap-pos);
+}
+
+.shap-wf-text-delta--neg {
+  fill: var(--shap-neg);
+}
+
+.shap-force-block-pos {
+  fill: var(--shap-pos);
+  stroke: var(--bg-base);
+  stroke-width: 0.75;
+  cursor: pointer;
+}
+
+.shap-force-block-neg {
+  fill: var(--shap-neg);
+  stroke: var(--bg-base);
+  stroke-width: 0.75;
+  cursor: pointer;
+}
+
+.shap-decision-path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.shap-decision-node {
+  fill: var(--accent);
+  stroke: var(--bg-base);
+  stroke-width: 1.5;
+  cursor: pointer;
+}
+
+.shap-decision-node--base {
+  fill: var(--text-muted);
+}
+
+.shap-decision-node--final {
+  fill: var(--text);
+}

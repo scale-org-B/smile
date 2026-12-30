@@ -1,0 +1,119 @@
+# Smile Studio
+.smile/
+.playwright-cli/
+
+# JDTLS (or Eclipse JDT)
+bin/
+!/bin/
+!/studio/src/universal/bin/
+
+# Secrets
+.certs/
+.env*
+*.cer
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+*.keystore
+
+# Agent scratch state
+/docs
+
+# Log file
+*.log
+
+# Class and package files
+*.class
+*.jar
+*.war
+*.ear
+
+# JVM crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
+hs_err_pid*
+
+# Test data
+/data
+/model
+**/*.db
+
+# LibTorch library
+/deep/libtorch
+
+# Bundled JetBrains Runtime (Windows x86-64), a Studio release input.
+# studio/build.sbt sets JAVA_HOME=%APP_HOME%\jbr for the Windows launcher;
+# it is not built or downloaded by anything here, so do not commit it.
+/studio/src/universal/jbr
+/studio/src/universal/jdtls
+/studio/src/universal/hub
+/studio/src/universal/serve
+/studio/src/universal/chat
+
+# Clojure
+.nrepl-port
+.lein-repl-*
+clojure/pom.xml*
+clojure/.lein-failures
+
+# Node.js
+node_modules
+
+# PyTorch checkpoints
+*.pt
+
+# Jupyter
+.ipynb_checkpoints
+
+# macOS
+.DS_Store
+
+# Generated
+/serve/plugins/
+/chat/plugins/
+/serve/src/main/resources/META-INF/resources/
+/chat/src/main/resources/META-INF/resources/
+/webui/apps/*/dist/
+
+# SBT
+.bsp
+**/target
+
+# Gradle
+.gradle/
+build/
+
+# Eclipse
+.project
+.classpath
+.settings/
+.cache-main
+.cache-tests
+
+# IntelliJ
+.idea
+*.ipr
+*.iml
+*.iws
+
+# NetBeans
+nbproject
+nb-configuration.xml
+
+# Visual Studio Code
+.vscode
+.factorypath
+
+# Vim
+*.swp
+*.swo
+
+# patch
+*.orig
+*.rej
+
+# Python virtual environment
+venv
+
+# Plugin directory
+/.quarkus/cli/plugins/

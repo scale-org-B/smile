@@ -1,0 +1,20 @@
+{
+  "inferenceServer": {
+    "autoStart": false,
+    "host": "localhost",
+    "port": 8888,
+    "modelPath": "./model",
+    "llm": ""
+  },
+  "agentHub": {
+    "autoStart": true,
+    "host": "localhost",
+    "port": 8890,
+    "keepAliveOnExit": false
+  },
+  "plugins": {
+    "marketplaces": [
+      "anthropics/claude-plugins-official"
+    ]
+  }
+}

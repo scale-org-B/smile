@@ -1,0 +1,149 @@
+####
+#
+# Copyright (c) 2010-2026 Haifeng Li. All rights reserved.
+#
+# SMILE Serve is free software: you can redistribute it and/or modify
+# it under the terms of the GNU Affero General Public License as
+# published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# SMILE Serve is distributed in the hope that it will be useful, but
+# WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+# Affero General Public License for more details.
+#
+# You should have received a copy of the GNU Affero General Public
+# License along with SMILE Serve. If not, see
+# <https://www.gnu.org/licenses/>.
+####
+
+###
+# This Dockerfile builds the full CPU-only container that runs the Quarkus application in native (no JVM) mode:
+# SMILE and ONNX inference, CPU chat (ONNX Runtime GenAI packages), auth/users and the embedded H2 database.
+# For an inference-only image see Dockerfile.micro. There is no LibTorch: without CUDA the chat engine only
+# serves ONNX Runtime GenAI packages, and LibTorch chat needs a GPU (Dockerfile.gpu).
+#
+# It is a two-stage in-container build: the Mandrel/GraalVM toolchain, Gradle and Node.js stay in the builder
+# stage; the final image only has the native executable and the shared libraries it loads at runtime.
+#
+# IMPORTANT: build context must be the repository root (not serve/), because Gradle builds all modules
+# (core, deep, ...). No host-side build step is required:
+#
+# docker build -f serve/src/main/docker/Dockerfile.native -t quarkus/smile-serve-native .
+#
+# Then run the container using:
+#
+# docker run -i --rm -p 8888:8080 -u root -v "$(pwd)/model":/model quarkus/smile-serve-native
+#
+# The native build needs several GB of RAM; give Docker at least 8 GB.
+# You can pass extra Gradle arguments with --build-arg GRADLE_ARGS="...".
+#
+# The Quarkus profile defaults to `local` (embedded H2 database, no PostgreSQL). Override it with, e.g.,
+#   --build-arg QUARKUS_PROFILE=prod
+# (the prod profile needs a PostgreSQL database; see serve/README.md).
+#
+###
+ARG MANDREL_BUILDER=quay.io/quarkus/ubi10-quarkus-mandrel-builder-image:jdk-25
+ARG RUNTIME_BASE=registry.access.redhat.com/ubi10/ubi-minimal:10.0
+
+# -----------------------------------------------------------------------------
+# Stage 1: build the native executable
+# -----------------------------------------------------------------------------
+FROM ${MANDREL_BUILDER} AS builder
+
+ARG ORT_VERSION=1.31.1
+ARG NODE_VERSION=24.11.0
+ARG GENAI_VERSION=0.19.0
+# Per-architecture checksums: the x64 and arm64 GenAI tarballs are different files.
+ARG GENAI_SHA256_X64=cc4efa65d90fa43104519cd6a67e321a85645a238c5cfcabf42a128b274083c0
+ARG GENAI_SHA256_ARM64=871562cb62d0a1b6c830ee433215cc33a266d3dfec4538b9da9ac55d7816d486
+ARG QUARKUS_PROFILE=prod
+ARG GRADLE_ARGS=""
+
+# Target architecture. BuildKit supplies TARGETARCH from --platform; the shell fallback keeps a legacy
+# (non-BuildKit) `docker build` on the historical amd64 behaviour. The native executable has to be built
+# *on* the target architecture: GraalVM cannot cross-compile.
+ARG TARGETARCH
+
+USER root
+
+# Upstream artifact names differ per architecture and not consistently: ONNX Runtime uses
+# x64/aarch64, Node.js and ORT GenAI use x64/arm64. Resolve each once so the URLs below stay plain.
+RUN ARCH="${TARGETARCH:-amd64}"; case "$ARCH" in \
+      amd64) echo x64 > /tmp/ort_arch; echo x64 > /tmp/node_arch; echo x64 > /tmp/genai_arch; \
+             echo "${GENAI_SHA256_X64}" > /tmp/genai_sha256 ;; \
+      arm64) echo aarch64 > /tmp/ort_arch; echo arm64 > /tmp/node_arch; echo arm64 > /tmp/genai_arch; \
+             echo "${GENAI_SHA256_ARM64}" > /tmp/genai_sha256 ;; \
+      *) echo "unsupported TARGETARCH=${ARCH}" >&2; exit 1 ;; \
+    esac
+
+# Archive tools. Node.js is needed by Quinoa for the web UI.
+RUN microdnf install -y gzip tar xz findutils && microdnf clean all
+RUN curl -fsSL --retry 5 --retry-delay 10 "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-$(cat /tmp/node_arch).tar.xz" \
+    | tar -xJ -C /usr/local --strip-components=1
+
+# ONNX Runtime (libs copied to the runtime stage)
+RUN ORT_ARCH=$(cat /tmp/ort_arch); \
+    curl -fsSL --retry 5 --retry-delay 10 "https://github.com/microsoft/onnxruntime/releases/download/v${ORT_VERSION}/onnxruntime-linux-${ORT_ARCH}-${ORT_VERSION}.tgz" \
+    | tar -zx -C /usr/local/ \
+    && mv /usr/local/onnxruntime-linux-${ORT_ARCH}-${ORT_VERSION} /usr/local/onnxruntime
+
+# ONNX Runtime GenAI (libonnxruntime-genai.so): the CPU chat path. Without CUDA the chat engine loads
+# pre-converted GenAI (ONNX) packages through it.
+RUN GENAI_SHA256=$(cat /tmp/genai_sha256); \
+    curl -fsSL --retry 5 --retry-delay 10 -o /tmp/genai.tgz \
+        "https://github.com/microsoft/onnxruntime-genai/releases/download/v${GENAI_VERSION}/onnxruntime-genai-${GENAI_VERSION}-linux-$(cat /tmp/genai_arch).tar.gz" \
+    && echo "${GENAI_SHA256}  /tmp/genai.tgz" | sha256sum -c - \
+    && mkdir -p /usr/local/onnxruntime-genai \
+    && tar -zx -C /usr/local/onnxruntime-genai --strip-components=1 -f /tmp/genai.tgz \
+    && rm -f /tmp/genai.tgz
+
+# Native executable. Copy the whole repo (see .dockerignore) and build with the Gradle wrapper.
+WORKDIR /src
+COPY . /src
+RUN (cd webui && npm ci)
+RUN ./gradlew :serve:build -x test -PserveOnly -Pserve.ui=infer \
+        -Dquarkus.profile=${QUARKUS_PROFILE} \
+        -Dquarkus.native.enabled=true \
+        -Dquarkus.package.jar.enabled=false \
+        ${GRADLE_ARGS} \
+    && cp serve/build/*-runner /tmp/application \
+    && chmod 0755 /tmp/application
+
+# -----------------------------------------------------------------------------
+# Stage 2: runtime image (no GraalVM, Gradle, Node.js, compilers or headers)
+# -----------------------------------------------------------------------------
+FROM ${RUNTIME_BASE}
+
+LABEL org.opencontainers.image.title="SMILE Serve (Native)" \
+      org.opencontainers.image.licenses="AGPL-3.0-or-later OR LicenseRef-SMILE-Commercial" \
+      org.opencontainers.image.source="https://github.com/haifengl/smile" \
+      org.opencontainers.image.url="https://www.aihalo.dev/licensing.html"
+
+USER root
+
+# Install the OpenMP build of OpenBLAS (the ubi10 `openblas` package itself ships no libraries) for native BLAS/LAPACK and libgomp for its OpenMP build. ARPACK (and the FlexiBLAS/EPEL
+# packages it needs) is deliberately absent: only fit-time code (smile.manifold, SpectralClustering) uses it.
+RUN microdnf install -y openblas-openmp libgomp && microdnf clean all
+# The app dlopens libopenblas.so (smile.lib.blas / smile.lib.lapack default), but the OpenMP build is named libopenblaso.
+RUN ln -s libopenblaso.so.0 /usr/lib64/libopenblas.so
+
+# Runtime libraries only (no headers, cmake files or static libs)
+COPY --from=builder /usr/local/onnxruntime/lib /usr/local/onnxruntime/lib
+COPY --from=builder /usr/local/onnxruntime-genai/lib/libonnxruntime-genai.so /usr/local/onnxruntime-genai/lib/libonnxruntime-genai.so
+
+# Create /work (owned by 1001) before the COPYs so no later layer has to chown/chmod the 148 MB executable.
+RUN mkdir -p /work/lib && chown -R 1001:root /work && chmod g+rwX /work
+WORKDIR /work
+COPY --from=builder --chown=1001:root /tmp/application /work/application
+
+# ORT + ORT GenAI
+ENV LD_LIBRARY_PATH="/usr/local/onnxruntime/lib:/usr/local/onnxruntime-genai/lib:/work/lib"
+ENV ONNXRUNTIME_NATIVE_PATH="/usr/local/onnxruntime/lib" \
+    ONNXRUNTIME_GENAI_NATIVE_PATH="/usr/local/onnxruntime-genai/lib"
+ENV HF_HOME="/model/huggingface"
+
+EXPOSE 8080
+USER 1001
+
+ENTRYPOINT ["./application", "-Dquarkus.http.host=0.0.0.0"]

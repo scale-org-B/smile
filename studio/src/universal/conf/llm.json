@@ -1,0 +1,43 @@
+{
+  "defaultService": "OpenAI",
+  "defaultModel": "",
+  "services": [
+    {
+      "name": "OpenAI",
+      "provider": "openai",
+      "baseUrl": "https://api.openai.com/v1",
+      "models": []
+    },
+    {
+      "name": "Azure OpenAI",
+      "provider": "azureOpenAI",
+      "baseUrl": "",
+      "models": []
+    },
+    {
+      "name": "Anthropic",
+      "provider": "anthropic",
+      "baseUrl": "https://api.anthropic.com",
+      "models": []
+    },
+    {
+      "name": "Google Gemini",
+      "provider": "googleGemini",
+      "baseUrl": "https://generativelanguage.googleapis.com",
+      "models": []
+    },
+    {
+      "name": "Google Enterprise",
+      "provider": "googleEnterprise",
+      "project": "",
+      "location": "",
+      "models": []
+    },
+    {
+      "name": "SMILE",
+      "provider": "chatCompletions",
+      "baseUrl": "http://localhost:8888/v1",
+      "models": []
+    }
+  ]
+}

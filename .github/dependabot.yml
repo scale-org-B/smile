@@ -1,0 +1,35 @@
+# package ecosystems to update and where the package manifests are located.
+# Please see the documentation for more information:
+# https://docs.github.com/github/administering-a-repository/configuration-options-for-dependency-updates
+# https://containers.dev/guide/dependabot
+#
+# The ignore rules stop Dependabot *update PRs* for build tooling that is
+# version-pinned deliberately (Gradle wrapper, Kotlin compiler, Dokka). They do
+# not dismiss existing Dependabot *alerts* — see the "Dependency Alert Triage
+# Policy" section of SECURITY.md for how alerts are fixed or dismissed.
+
+version: 2
+updates:
+  # Keep devcontainer tracking active
+ - package-ecosystem: "devcontainers"
+   directory: "/"
+   schedule:
+     interval: weekly
+
+ - package-ecosystem: "gradle"
+   directory: "/"
+   schedule:
+     interval: "weekly"
+
+   # Suppress update PRs for build tools and plugins. Wildcards match
+   # `group:artifact` dependency names.
+   ignore:
+     - dependency-name: "org.gradle.*"           # Gradle wrapper and tooling
+     - dependency-name: "org.jetbrains.kotlin.*" # Kotlin Gradle/compiler plugins
+     - dependency-name: "org.jetbrains.dokka.*"
+
+  # Scan pinned action versions in .github/workflows/
+ - package-ecosystem: "github-actions"
+   directory: "/"
+   schedule:
+     interval: weekly

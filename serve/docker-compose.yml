@@ -1,0 +1,79 @@
+# SMILE Local AI — Turnkey 2-Container Stack (smile-serve + smile-chat)
+#
+# Quick start (embedded H2 database in ./data):
+#   docker compose up -d
+#   Open http://localhost:8080/chat/ (LLMs + Kirin) or http://localhost:8080/infer/ (.sml / .onnx)
+#
+# Departmental PostgreSQL mode (pulls the -postgres image variant, whose db-kind
+# binding is built with the prod Quarkus profile — db-kind is build-time fixed):
+#   CHAT_DB_PROFILE=prod SMILE_CHAT_TAG=latest-postgres SMILE_DB_PASSWORD=change-me docker compose --profile postgres up -d
+#
+# CPU / ONNX-GenAI mode (no NVIDIA GPU):
+#   SMILE_SERVE_IMAGE=ghcr.io/haifengl/smile-serve:latest SMILE_CHAT_MODEL=microsoft/Phi-4-mini-instruct-onnx docker compose up -d
+
+services:
+  serve:
+    image: ${SMILE_SERVE_IMAGE:-ghcr.io/haifengl/smile-serve-gpu:latest}
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    environment:
+      SMILE_CHAT_MODEL: ${SMILE_CHAT_MODEL:-Qwen/Qwen3.8-27B}
+      SMILE_SERVE_MODEL: /model
+      SMILE_ONNX_MODEL: /model
+    volumes:
+      - ${MODEL_DIR:-./model}:/model
+      - ${HF_CACHE_DIR:-./hf-cache}:/root/.cache/huggingface
+    expose:
+      - "8080"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/q/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  chat:
+    # The chat image's database binding (db-kind) is baked at build time: the bare
+    # tag embeds the local/H2 profile, the -postgres tag embeds the prod/PostgreSQL
+    # profile. Pick the variant that matches CHAT_DB_PROFILE: bare tag only with
+    # CHAT_DB_PROFILE=local, -postgres tag only with CHAT_DB_PROFILE=prod.
+    image: ${SMILE_CHAT_IMAGE:-ghcr.io/haifengl/smile-chat:${SMILE_CHAT_TAG:-latest}}
+    ports:
+      - "${PORT:-8080}:8080"
+    environment:
+      # Must match the baked binding of the image variant above; QUARKUS_PROFILE
+      # only selects runtime-config stanzas (JDBC URL/credentials) and cannot
+      # switch db-kind.
+      QUARKUS_PROFILE: ${CHAT_DB_PROFILE:-local}
+      SMILE_CHAT_UPSTREAM_URL: http://serve:8080
+      SMILE_CHAT_DATA_DIR: /data
+      SMILE_USERS_DIR: /smile/users
+      SMILE_DB_HOST: postgres
+      SMILE_DB_PORT: "5432"
+      SMILE_DB_NAME: smile_serve
+      SMILE_DB_USER: smile
+      SMILE_DB_PASSWORD: ${SMILE_DB_PASSWORD:-smile}
+    volumes:
+      - ${DATA_DIR:-./data}:/data
+      - ${SMILE_DIR:-./smile}:/smile
+    depends_on:
+      serve:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:17-alpine
+    profiles: ["postgres"]
+    environment:
+      POSTGRES_DB: smile_serve
+      POSTGRES_USER: smile
+      # Override SMILE_DB_PASSWORD in production deployments.
+      POSTGRES_PASSWORD: ${SMILE_DB_PASSWORD:-smile}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:

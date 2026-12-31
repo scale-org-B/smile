@@ -32,7 +32,7 @@ dependencies {
     implementation(libs.bundles.kotlin.scripting)
 
     implementation("org.scala-lang:scala3-library_3:3.9.0")
-    implementation("org.scala-lang:scala3-repl_3:3.9.0")
+    implementation("org.scala-lang:scala3-repl_3:3.10.1")
     // scala3-repl pins jline-reader 4.0.14 (CVE-flagged) and anthropic-java
     // (via ioa-agent) pins opentelemetry-api 1.62.0 (CVE-flagged). Elevating
     // both here wins Gradle conflict resolution for the whole studio tree.
